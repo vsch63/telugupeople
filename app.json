@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "Telugu People",
+    "slug": "telugu-people",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "telugupeople",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0B3D91"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.telugupeople.app"
+    },
+    "android": {
+      "package": "com.telugupeople.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0B3D91"
+      },
+      "permissions": [
+        "INTERNET",
+        "RECEIVE_BOOT_COMPLETED",
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
+    "platforms": ["ios", "android"],
+    "plugins": [
+      "expo-router",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#0B3D91"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "host": "192.168.0.104",
+    "extra": {
+      "router": {},
+      "apiUrl": "http://192.168.0.104:4000/api",
+      "eas": {
+        "projectId": "00000000-0000-0000-0000-000000000000"
+      }
+    }
+  }
+}
