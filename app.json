@@ -53,7 +53,7 @@
     },
     "extra": {
       "router": {},
-      "apiUrl": "http://192.168.0.104:4001/api",
+      "apiUrl": "https://api.telugupeople.com/api",
       "eas": {
         "projectId": "246a3ecd-3bf5-484c-9374-a1833a9a3047"
       }
