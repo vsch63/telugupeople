@@ -11,33 +11,10 @@ import {
 import { useStore } from '@/store/useStore';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import i18n from '@/i18n/translations';
-import * as Notifications from 'expo-notifications';
 
 export default function SettingsScreen() {
   const { language, setLanguage } = useStore();
-  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
-
-  useEffect(() => {
-    checkNotificationPermissions();
-  }, []);
-
-  const checkNotificationPermissions = async () => {
-    const { status } = await Notifications.getPermissionsAsync();
-    setNotificationsEnabled(status === 'granted');
-  };
-
-  const requestNotificationPermissions = async () => {
-    const { status } = await Notifications.requestPermissionsAsync();
-    setNotificationsEnabled(status === 'granted');
-    if (status !== 'granted') {
-      Alert.alert(
-        'Permissions needed',
-        'Enable notifications to receive breaking news alerts.',
-        [{ text: 'OK' }]
-      );
-    }
-  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -58,19 +35,6 @@ export default function SettingsScreen() {
             value={darkMode}
             onValueChange={setDarkMode}
             thumbColor={darkMode ? '#0B3D91' : '#FFF'}
-            trackColor={{ false: '#DDD', true: '#0B3D91' }}
-          />
-        </View>
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Notifications</Text>
-        <View style={styles.settingRow}>
-          <Text style={styles.settingLabel}>Breaking News Alerts</Text>
-          <Switch
-            value={notificationsEnabled}
-            onValueChange={requestNotificationPermissions}
-            thumbColor={notificationsEnabled ? '#0B3D91' : '#FFF'}
             trackColor={{ false: '#DDD', true: '#0B3D91' }}
           />
         </View>

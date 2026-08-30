@@ -13,21 +13,32 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import { useArticle } from '@/hooks/useArticles';
 import { useStore } from '@/store/useStore';
-import { addToHistory, saveBookmark, removeBookmark } from '@/db/sqlite';
+// Lazy-load sqlite to avoid native module eval at bundle load
+async function getSqlite() {
+  const mod = await import('@/db/sqlite');
+  return {
+    addToHistory: mod.addToHistory,
+    saveBookmark: mod.saveBookmark,
+    removeBookmark: mod.removeBookmark,
+  };
+}
+import { useSpeech } from '@/hooks/useSpeech';
 import i18n from '@/i18n/translations';
-import { Speech } from 'expo-speech';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function ArticleScreen() {
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams();
   const { language, isBookmarked, toggleBookmark } = useStore();
   const { data: article, isLoading, error, refetch } = useArticle(id as string);
+  const { speak, stop, speaking } = useSpeech();
   const [bookmarked, setBookmarked] = useState(false);
-  const [speaking, setSpeaking] = useState(false);
+  const [imageError, setImageError] = useState(false);
 
   useEffect(() => {
     if (article) {
       setBookmarked(isBookmarked(article.id));
-      addToHistory(article);
+      getSqlite().then(({ addToHistory }) => addToHistory(article));
     }
   }, [article]);
 
@@ -36,6 +47,7 @@ export default function ArticleScreen() {
     toggleBookmark(article.id);
     const newBookmarked = !bookmarked;
     setBookmarked(newBookmarked);
+    const { saveBookmark, removeBookmark } = await getSqlite();
     if (newBookmarked) {
       await saveBookmark(article);
     } else {
@@ -45,17 +57,16 @@ export default function ArticleScreen() {
 
   const handleSpeak = () => {
     if (!article) return;
-    const text = language === 'telugu'
-      ? article.body_te || article.body_en || article.summary_te || article.summary_en
-      : article.body_en || article.body_te || article.summary_en || article.summary_te;
+    // Prefer Telugu content if available, otherwise English
+    const text = article.body_te || article.summary_te || article.body_en || article.summary_en || article.title_te || article.title_en || '';
     if (text) {
-      setSpeaking(true);
-      Speech.speak(text.replace(/<[^>]*>/g, ''), {
-        language: language === 'telugu' ? 'te-IN' : 'en-US',
-        onDone: () => setSpeaking(false),
-        onStopped: () => setSpeaking(false),
-        onError: () => setSpeaking(false)
-      });
+      // Clean HTML and let useSpeech auto-detect Telugu vs English from the actual text
+      const cleanText = text.replace(/<[^>]*>/g, '');
+      if (speaking) {
+        stop();
+      } else {
+        speak(cleanText);
+      }
     }
   };
 
@@ -92,11 +103,43 @@ export default function ArticleScreen() {
   const body = language === 'telugu' ? article.body_te || article.body_en : article.body_en || article.body_te;
   const summary = language === 'telugu' ? article.summary_te || article.summary_en : article.summary_en || article.summary_te;
 
+  const hasImage = article.image_url && !imageError;
+
+  // Dynamic styles that depend on safe area insets
+  const dynamicStyles = {
+    content: {
+      paddingBottom: 140 + insets.bottom,
+    },
+    actionBar: {
+      position: 'absolute' as const,
+      bottom: 0,
+      left: 0,
+      right: 0,
+      flexDirection: 'row' as const,
+      backgroundColor: '#FFF',
+      borderTopWidth: 1,
+      borderTopColor: '#EEE',
+      paddingVertical: 12,
+      paddingHorizontal: 20,
+      paddingBottom: 24 + insets.bottom,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: -2 },
+      shadowOpacity: 0.05,
+      shadowRadius: 8,
+      elevation: 5,
+    },
+  };
+
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
-        {article.image_url && (
-          <Image source={{ uri: article.image_url }} style={styles.heroImage} resizeMode="cover" />
+      <ScrollView contentContainerStyle={dynamicStyles.content}>
+        {hasImage && (
+          <Image
+            source={{ uri: article.image_url }}
+            style={styles.heroImage}
+            resizeMode="cover"
+            onError={() => setImageError(true)}
+          />
         )}
 
         <View style={styles.articleHeader}>
@@ -139,7 +182,7 @@ export default function ArticleScreen() {
       </ScrollView>
 
       {/* Bottom action bar */}
-      <View style={styles.actionBar}>
+      <View style={dynamicStyles.actionBar}>
         <TouchableOpacity style={styles.actionBtn} onPress={handleShare}>
           <Text style={styles.actionIcon}>📤</Text>
           <Text style={styles.actionLabel}>Share</Text>
@@ -150,7 +193,7 @@ export default function ArticleScreen() {
           <Text style={styles.actionLabel}>{bookmarked ? 'Saved' : i18n.t('bookmark')}</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.actionBtn} onPress={handleSpeak} disabled={speaking}>
+        <TouchableOpacity style={styles.actionBtn} onPress={handleSpeak}>
           <Text style={styles.actionIcon}>{speaking ? '⏹' : '🔊'}</Text>
           <Text style={styles.actionLabel}>{speaking ? 'Stop' : 'Listen'}</Text>
         </TouchableOpacity>
@@ -168,6 +211,10 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: 12,
+    color: '#666',
   },
   error: {
     flex: 1,
@@ -189,24 +236,21 @@ const styles = StyleSheet.create({
     color: '#FFF',
     fontWeight: '600',
   },
-  content: {
-    paddingBottom: 100,
-  },
   heroImage: {
     width: '100%',
     height: 240,
-    backgroundColor: '#E8EAF0',
   },
   articleHeader: {
-    padding: 16,
+    padding: 20,
+    paddingBottom: 12,
   },
   categoryRow: {
-    marginBottom: 8,
+    marginBottom: 10,
   },
   category: {
     backgroundColor: '#0B3D91',
     color: '#FFF',
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '700',
     paddingHorizontal: 10,
     paddingVertical: 3,
@@ -214,32 +258,38 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   title: {
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: '800',
     color: '#1A1A1A',
-    lineHeight: 28,
-    marginBottom: 8,
+    lineHeight: 32,
+    marginBottom: 10,
   },
   metaRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#EEE',
   },
   source: {
-    fontSize: 13,
+    fontSize: 12,
     color: '#666',
+    fontWeight: '500',
   },
   time: {
-    fontSize: 13,
+    fontSize: 12,
     color: '#999',
   },
   summary: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
     backgroundColor: '#F8F9FA',
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: '#EEE',
+    marginHorizontal: 20,
+    borderRadius: 8,
     marginBottom: 16,
+    borderLeftWidth: 3,
+    borderLeftColor: '#0B3D91',
   },
   summaryText: {
     fontSize: 15,
@@ -248,47 +298,38 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
   },
   body: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
   },
   bodyText: {
     fontSize: 16,
     color: '#1A1A1A',
-    lineHeight: 26,
+    lineHeight: 28,
   },
   teluguText: {
     // Telugu text rendering works with system fonts
   },
   sourceLink: {
-    padding: 16,
+    padding: 20,
+    marginTop: 16,
     borderTopWidth: 1,
     borderTopColor: '#EEE',
   },
   sourceLinkText: {
     fontSize: 14,
     color: '#0B3D91',
+    fontWeight: '600',
     textDecorationLine: 'underline',
-  },
-  actionBar: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    backgroundColor: '#FFF',
-    borderTopWidth: 1,
-    borderTopColor: '#EEE',
-    paddingVertical: 8,
-    paddingHorizontal: 16,
   },
   actionBtn: {
     flex: 1,
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
+    paddingVertical: 4,
   },
   actionIcon: {
-    fontSize: 22,
-    marginBottom: 2,
+    fontSize: 24,
+    marginBottom: 4,
   },
   actionLabel: {
     fontSize: 11,

@@ -1,12 +1,12 @@
 {
   "expo": {
     "name": "Telugu People",
-    "slug": "telugu-people",
+    "slug": "telugu-people-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "telugupeople",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
+    "newArchEnabled": false,
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
@@ -35,27 +35,29 @@
       "bundler": "metro",
       "output": "static"
     },
-    "platforms": ["ios", "android"],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
     "plugins": [
       "expo-router",
-      [
-        "expo-notifications",
-        {
-          "icon": "./assets/notification-icon.png",
-          "color": "#0B3D91"
-        }
-      ]
+      "expo-asset",
+      "expo-font",
+      "expo-localization",
+      "expo-splash-screen",
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true
     },
-    "host": "192.168.0.104",
     "extra": {
       "router": {},
-      "apiUrl": "http://192.168.0.104:4000/api",
+      "apiUrl": "http://192.168.0.104:4001/api",
       "eas": {
-        "projectId": "00000000-0000-0000-0000-000000000000"
+        "projectId": "246a3ecd-3bf5-484c-9374-a1833a9a3047"
       }
-    }
+    },
+    "owner": "vsch63"
   }
 }

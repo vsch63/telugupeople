@@ -1,22 +1,26 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function TabLayout() {
   return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: '#0B3D91',
-        tabBarInactiveTintColor: '#888',
-        tabBarStyle: {
-          backgroundColor: '#FFF',
-          borderTopWidth: 1,
-          borderTopColor: '#EEE',
-          height: 60,
-        },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-      }}
-    >
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#FFF' }} edges={['bottom']}>
+      <Tabs
+        screenOptions={{
+          tabBarActiveTintColor: '#0B3D91',
+          tabBarInactiveTintColor: '#888',
+          tabBarStyle: {
+            backgroundColor: '#FFF',
+            borderTopWidth: 1,
+            borderTopColor: '#EEE',
+            height: 72,
+            paddingBottom: 12,
+          },
+          tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+          tabBarItemStyle: { marginBottom: 0 },
+        }}
+      >
       <Tabs.Screen
         name="index"
         options={{
@@ -63,5 +67,6 @@ export default function TabLayout() {
         }}
       />
     </Tabs>
+    </SafeAreaView>
   );
 }

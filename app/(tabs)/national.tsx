@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -16,13 +16,15 @@ import { CategoryTabs } from '@/components/CategoryTabs';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { fetchCategories } from '@/services/api';
 import i18n from '@/i18n/translations';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function NationalScreen() {
+  const insets = useSafeAreaInsets();
   const { language } = useStore();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [categories, setCategories] = useState([]);
 
-  const articles = useArticles({ region: 'national', language, category: selectedCategory });
+  const articles = useArticles({ region: 'national', language, category: selectedCategory, source: 'telugupeople' });
 
   React.useEffect(() => {
     fetchCategories().then(setCategories).catch(console.error);
@@ -35,6 +37,25 @@ export default function NationalScreen() {
   const isLoading = articles.isLoading;
   const isRefreshing = articles.isFetching;
 
+  const items = articles.data?.articles || [];
+
+  // Deduplicate by source_url (primary) and content_hash (fallback)
+  const uniqueItems = useMemo(() => {
+    const seenUrls = new Set();
+    const seenHashes = new Set();
+    return items.filter(item => {
+      const urlKey = item.source_url;
+      if (urlKey && seenUrls.has(urlKey)) return false;
+      if (urlKey) seenUrls.add(urlKey);
+
+      const hashKey = item.content_hash;
+      if (hashKey && seenHashes.has(hashKey)) return false;
+      if (hashKey) seenHashes.add(hashKey);
+
+      return true;
+    });
+  }, [items]);
+
   if (isLoading) {
     return (
       <View style={styles.loading}>
@@ -43,8 +64,6 @@ export default function NationalScreen() {
       </View>
     );
   }
-
-  const items = articles.data?.articles || [];
 
   return (
     <SafeAreaView style={styles.container}>
@@ -57,7 +76,7 @@ export default function NationalScreen() {
       </View>
 
       <FlatList
-        data={items}
+        data={uniqueItems}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <ArticleCard
@@ -75,9 +94,10 @@ export default function NationalScreen() {
         ListEmptyComponent={
           <View style={styles.empty}>
             <Text>{i18n.t('no_articles')}</Text>
+            <Text style={styles.emptySub} onPress={onRefresh}>{i18n.t('retry')}</Text>
           </View>
         }
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={dynamicStyles(insets).listContent}
       />
     </SafeAreaView>
   );
@@ -115,12 +135,24 @@ const styles = StyleSheet.create({
     color: '#0B3D91',
   },
   listContent: {
-    paddingBottom: 20,
+    paddingBottom: 100,
   },
   empty: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
+  },
+  emptySub: {
+    color: '#0B3D91',
+    marginTop: 8,
+    textDecorationLine: 'underline',
+  },
+});
+
+// Dynamic styles that depend on safe area insets
+const dynamicStyles = (insets: { bottom: number }) => StyleSheet.create({
+  listContent: {
+    paddingBottom: 100 + insets.bottom,
   },
 });
