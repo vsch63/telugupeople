@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "scheme": "telugupeople",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": false,
+    "newArchEnabled": true,
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
@@ -53,7 +53,7 @@
     },
     "extra": {
       "router": {},
-      "apiUrl": "https://api.telugupeople.com/api",
+      "apiUrl": "https://0b23-125-62-207-49.ngrok-free.app/api",
       "eas": {
         "projectId": "246a3ecd-3bf5-484c-9374-a1833a9a3047"
       }
